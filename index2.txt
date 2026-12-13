@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora de liquidación Ecuador</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="claude:search" content="Calculadora de liquidación laboral para Ecuador con las reglas de 2026. La persona escribe su sueldo, fechas de entrada y salida, región y motivo de salida, y ve al instante el desglose de décimos, vacaciones, fondos de reserva, aporte al IESS, desahucio y despido intempestivo. Permite descargar el resumen en PDF. Incluye ciudad opcional que marca la región sola, muestra siempre el aporte al IESS y estima cuántas aportaciones tienes y si ya puedes jubilarte. Es un finiquito referencial, de estilo sobrio blanco y negro con el total resaltado en amarillo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio y confiable, como un rol de pagos bien hecho; nada de adornos.
+   IDEA: la hoja de finiquito que te entrega Recursos Humanos, pero que se llena sola.
+   PICTURE: el total grande sobre una franja amarilla, con el desglose como recibo.
+   COLOUR and TYPE: blanco, tinta #101418, amarillo #ffd84a solo tras el total, pizarra; Manrope.
+   LAYOUT: formulario a la izquierda, recibo a la derecha (fijo); en móvil: título, total, datos, desglose. */
+:root{--blue:#1d5fd1;--y:#ffd84a;--bg:#fff;--ink:#101418;--mute:#5b6670;--line:#dfe3e7;--card:#f5f7f9;--bad:#a3261b}
+@supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa5b0);--line:light-dark(#dfe3e7,#2a323a);--card:light-dark(#f5f7f9,#171e25);--y:#ffd84a;--ok:light-dark(#0a6b3d,#6fd3a0);--bad:light-dark(#a3261b,#ff8f80)}}
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:800;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"form sum" "form det" "form ap";gap:20px 40px;align-items:start;margin-top:28px}
+#form{grid-area:form}#sum{grid-area:sum}#det{grid-area:det}#ap{grid-area:ap}
+@media(min-width:901px){#sum{position:sticky;top:16px}}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"sum" "form" "det" "ap"}}
+fieldset{border:0;padding:0;margin:0 0 18px}
+label,.lab{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.hint{color:var(--mute);font-size:13px;margin-top:5px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px;border-color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{margin:0;font-weight:600;font-size:15px;border:1.5px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer;display:flex;align-items:center}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg input:checked+span{color:var(--ink)}
+.seg label{color:var(--ink);background:var(--bg)}
+.seg label.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.seg label:has(input:focus-visible){outline:3px solid var(--y)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0 0 10px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--blue)}
+select{appearance:none;-webkit-appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231d5fd1' stroke-width='2.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select:focus{border-color:var(--blue);outline-color:var(--blue)}
+option,optgroup{color:#101418;background:#fff}
+option:checked{background:#d9e6fb;color:#101418}
+#sum{background:var(--y);color:#101418;border-radius:16px;padding:22px 24px}
+#sum .k{font-weight:700;font-size:15px}
+#total{font-size:clamp(44px,8vw,64px);font-weight:800;line-height:1.05;margin:4px 0 6px;white-space:nowrap;font-variant-numeric:tabular-nums;transition:transform .2s}
+#sum .s{font-size:14px;opacity:.85}
+#sum .iess{font-size:14px;font-weight:700;margin-top:6px;background:rgba(255,255,255,.55);border-radius:8px;padding:6px 10px}
+#sum .iess:empty{display:none}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button{font:inherit;font-weight:700;font-size:15px;border-radius:10px;min-height:44px;padding:10px 16px;cursor:pointer;border:2px solid #101418}
+.pri{background:#101418;color:#fff}.sec{background:transparent;color:#101418}
+#msg{font-size:14px;margin-top:10px;min-height:1em}
+#det,#ap{border:1.5px solid var(--line);border-radius:16px;padding:6px 20px 16px}
+.big{font-size:clamp(34px,6vw,44px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.rut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.rut b{white-space:nowrap;text-align:right}.si{color:var(--ok)}.no{color:var(--mute)}
+.ok{background:var(--blue);color:#fff;border-radius:10px;padding:10px 12px;font-weight:700;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;padding-left:12px}
+td small{display:block;color:var(--mute);font-size:13px;font-weight:400;margin-top:2px}
+tr.neg td.v{color:var(--bad)}
+tr.tot td{border-bottom:0;font-weight:800;font-size:17px;padding-top:14px}
+h2{font-size:20px;margin:16px 0 4px}
+.av{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.nota{color:var(--mute);font-size:14px;max-width:80ch}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:20px}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:6px}
+.err{color:var(--bad);font-weight:600}
+@media(prefers-reduced-motion:reduce){#total{transition:none}}
+</style></head><body>
+<main class="band">
+<h1>Calculadora de liquidación laboral 2026</h1>
+<p class="lead">Escribe tus datos y mira al instante cuánto te corresponde al salir de tu trabajo en Ecuador: décimos, vacaciones, fondos de reserva, desahucio e indemnización.</p>
+<div class="grid">
+<section id="sum" aria-live="polite">
+<div class="k">Total referencial a recibir</div>
+<div id="total">$0,00</div>
+<div class="s" id="sumline">Completa tus datos.</div>
+<div class="iess" id="iessline"></div>
+<div class="btns"><button class="pri" id="pdf" type="button">Descargar PDF</button><button class="sec" id="copy" type="button">Copiar resumen</button></div>
+<div id="msg"></div>
+</section>
+<form id="form" novalidate>
+<fieldset><label for="nombre">Tu nombre (opcional, sale en el PDF)</label><input id="nombre" autocomplete="name"></fieldset>
+<fieldset><label for="sueldo">Último sueldo mensual (USD)</label><input id="sueldo" type="number" inputmode="decimal" min="0" step="0.01" value="600"><div class="hint">Sueldo bruto, antes del descuento del IESS. El básico 2026 es $482.</div></fieldset>
+<fieldset class="two"><div><label for="entrada">Fecha de entrada</label><input id="entrada" type="date" value="2022-03-01"></div><div><label for="salida">Fecha de salida</label><input id="salida" type="date" value="2026-12-10"></div></fieldset>
+<fieldset><label for="ciudad">Ciudad donde trabajaste</label><select id="ciudad"><option value="">Elige tu ciudad (opcional)</option><optgroup label="Costa"><option value="Guayaquil" data-r="costa">Guayaquil</option><option value="Durán" data-r="costa">Durán</option><option value="Samborondón" data-r="costa">Samborondón</option><option value="Daule" data-r="costa">Daule</option><option value="Milagro" data-r="costa">Milagro</option><option value="Machala" data-r="costa">Machala</option><option value="Manta" data-r="costa">Manta</option><option value="Portoviejo" data-r="costa">Portoviejo</option><option value="Esmeraldas" data-r="costa">Esmeraldas</option><option value="Santa Elena" data-r="costa">Santa Elena</option><option value="Salinas" data-r="costa">Salinas</option><option value="Quevedo" data-r="costa">Quevedo</option><option value="Babahoyo" data-r="costa">Babahoyo</option><option value="Santo Domingo" data-r="costa">Santo Domingo</option></optgroup><optgroup label="Galápagos"><option value="Puerto Ayora" data-r="costa">Puerto Ayora</option><option value="Puerto Baquerizo Moreno" data-r="costa">Puerto Baquerizo Moreno</option></optgroup><optgroup label="Sierra"><option value="Quito" data-r="sierra">Quito</option><option value="Cuenca" data-r="sierra">Cuenca</option><option value="Ambato" data-r="sierra">Ambato</option><option value="Riobamba" data-r="sierra">Riobamba</option><option value="Loja" data-r="sierra">Loja</option><option value="Ibarra" data-r="sierra">Ibarra</option><option value="Latacunga" data-r="sierra">Latacunga</option><option value="Otavalo" data-r="sierra">Otavalo</option><option value="Tulcán" data-r="sierra">Tulcán</option><option value="Guaranda" data-r="sierra">Guaranda</option><option value="Azogues" data-r="sierra">Azogues</option></optgroup><optgroup label="Amazonía"><option value="Tena" data-r="sierra">Tena</option><option value="Puyo" data-r="sierra">Puyo</option><option value="Macas" data-r="sierra">Macas</option><option value="Nueva Loja" data-r="sierra">Nueva Loja</option><option value="Coca" data-r="sierra">Coca</option><option value="Zamora" data-r="sierra">Zamora</option></optgroup><option value="Otra" data-r="">Otra ciudad</option></select><div class="hint">Al elegirla, la región se marca sola.</div></fieldset>
+<fieldset><span class="lab" id="lreg">Región donde trabajas</span><div class="seg" role="radiogroup" aria-labelledby="lreg">
+<label><input type="radio" name="region" value="costa" checked><span>Costa y Galápagos</span></label>
+<label><input type="radio" name="region" value="sierra"><span>Sierra y Amazonía</span></label></div></fieldset>
+<fieldset><label for="motivo">¿Por qué terminó el trabajo?</label><select id="motivo">
+<option value="despido">Me despidieron sin causa (despido intempestivo)</option>
+<option value="renuncia">Renuncié con aviso (desahucio)</option>
+<option value="acuerdo">Acuerdo entre las partes</option>
+<option value="vistobueno">Me sacaron con visto bueno</option>
+<option value="prueba">Terminó el período de prueba</option></select></fieldset>
+<fieldset class="two"><div><label for="vacTomadas">Días de vacaciones tomados este año laboral</label><input id="vacTomadas" type="number" inputmode="numeric" min="0" value="0"></div>
+<div><label for="vacPrevias">Días de años anteriores que no tomaste</label><input id="vacPrevias" type="number" inputmode="numeric" min="0" value="0"></div></fieldset>
+<div class="hint" id="vacHint" style="margin:-10px 0 18px"></div>
+<fieldset>
+<label class="chk"><input type="checkbox" id="d13mensual"><span>Cobro el décimo tercero cada mes en mi rol</span></label>
+<label class="chk"><input type="checkbox" id="d14mensual"><span>Cobro el décimo cuarto cada mes en mi rol</span></label>
+<label class="chk"><input type="checkbox" id="ultimoPagado"><span>Ya me pagaron el sueldo de los días del último mes</span></label>
+</fieldset>
+<fieldset><span class="lab">Para ver tus aportaciones al IESS (opcional)</span><div class="two">
+<div><label for="edad">Tu edad</label><input id="edad" type="number" inputmode="numeric" min="15" max="100" placeholder="Ej. 45"></div>
+<div><label for="apPrevias">Aportaciones de trabajos anteriores</label><input id="apPrevias" type="number" inputmode="numeric" min="0" value="0"></div></div>
+<div class="hint">Una aportación es un mes aportado. Las de trabajos anteriores salen en tu historia laboral del IESS.</div></fieldset>
+<p class="hint">Los datos de ejemplo ya cargados son de una persona ficticia; cámbialos por los tuyos.</p>
+</form>
+<section id="det"><h2>Desglose</h2><div id="tabla"></div><div id="avisos"></div>
+<p class="hint">El aporte al IESS de este desglose es solo el 9,45% que te descuentan del último sueldo. No es lo que tienes acumulado en el IESS.</p></section>
+<section id="ap"><h2>Tus aportaciones al IESS</h2><div id="apbox"></div></section>
+</div>
+<details><summary>Cómo se calcula y qué no incluye</summary><ul class="nota">
+<li><b>Décimo tercero:</b> la doceava parte de lo ganado desde el 1 de diciembre (se paga hasta el 24 de diciembre).</li>
+<li><b>Décimo cuarto:</b> un salario básico ($482 en 2026) por año, proporcional desde el 1 de marzo en Costa y Galápagos o desde el 1 de agosto en Sierra y Amazonía.</li>
+<li><b>Vacaciones:</b> 15 días por año, más un día extra por cada año pasado el quinto (hasta 15 extra). Cada día vale el sueldo dividido para 30.</li>
+<li><b>Fondo de reserva:</b> 8,33% del sueldo desde el segundo año. Si te lo depositan en el IESS, lo retiras allá; aquí solo se suma el del último mes.</li>
+<li><b>Aporte al IESS:</b> se descuenta el 9,45% del sueldo del último mes.</li>
+<li><b>Bonificación por desahucio (art. 185):</b> 25% del último sueldo por cada año completo, en renuncia con aviso, acuerdo entre las partes y despido intempestivo.</li>
+<li><b>Despido intempestivo (art. 188):</b> 3 sueldos hasta 3 años de trabajo; luego un sueldo por año, la fracción cuenta como año entero, con tope de 25.</li>
+<li><b>Jubilación por vejez (IESS):</b> 480 aportaciones a cualquier edad, 360 desde los 60 años, 180 desde los 65 o 120 desde los 70.</li>
+<li><b>Seguro de desempleo y cesantía (IESS):</b> 24 aportaciones y 60 días seguidos sin trabajo; el desempleo pide además las últimas 6 aportaciones seguidas.</li>
+<li>Los meses se cuentan de 30 días. No incluye horas extra, comisiones, utilidades, jubilación patronal ni los recargos por embarazo, discapacidad o dirigencia sindical.</li>
+</ul></details>
+<p class="nota">Cálculo referencial con las reglas del Código del Trabajo y el salario básico 2026 (Acuerdo Ministerial MDT-2025-195). No reemplaza la liquidación oficial ni la asesoría de un abogado; compruébalo en el Ministerio del Trabajo.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const nf=new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',minimumFractionDigits:2});
+const money=x=>nf.format(x).replace(/ /g,' ');
+const num=x=>(Math.round(x*100)/100).toLocaleString('es-EC');
+const SBU={2024:460,2025:470,2026:482};
+function pd(s){const[y,m,d]=s.split('-').map(Number);return{y,m,d}}
+function lastDay(y,m){return new Date(y,m,0).getDate()}
+function d360(a,b){let d1=Math.min(a.d,30),d2=b.d>=lastDay(b.y,b.m)?30:Math.min(b.d,30);return(b.y-a.y)*360+(b.m-a.m)*30+(d2-d1)+1}
+function later(a,b){return(a.y*400+a.m*32+a.d)>=(b.y*400+b.m*32+b.d)?a:b}
+const r2=x=>Math.round(x*100)/100;
+function aportes(i){
+  const e=pd(i.entrada),s=pd(i.salida);
+  const esta=(s.y-e.y)*12+(s.m-e.m)+1;if(esta<1)return null;
+  const prev=Math.max(0,Math.floor(+i.apPrevias||0)),tot=esta+prev,edad=i.edad===''||i.edad==null?null:Math.floor(+i.edad);
+  const rutas=[[null,480],[60,360],[65,180],[70,120]].map(([ed,ap])=>({ed,ap,faltan:Math.max(0,ap-tot),okEdad:ed===null||(edad!==null&&edad>=ed)}));
+  const califica=edad!==null&&rutas.some(r=>r.faltan===0&&r.okEdad);
+  return{esta,prev,tot,edad,rutas,califica,desempleo:tot>=24&&esta>=6,cesantia:tot>=24};
+}
+function calcular(i){
+  const e=pd(i.entrada),s=pd(i.salida),S=+i.sueldo;
+  const T=d360(e,s);if(!(S>0)||T<1)return null;
+  const sbu=SBU[s.y]||482,N=Math.floor(T/360),years=T/360,dia=S/30;
+  const ini=(s.y===e.y&&s.m===e.m)?e:{y:s.y,m:s.m,d:1};
+  const dUlt=d360(ini,s);
+  const L=[],D=[],avisos=[];
+  if(!i.ultimoPagado){
+    const sp=dia*dUlt;L.push(['Sueldo de los días trabajados del último mes',sp,`${dUlt} días × ${money(dia)} por día`]);
+    const fr=Math.max(0,Math.min(dUlt,T-360));
+    if(fr>0)L.push(['Fondo de reserva del último mes',dia*fr*0.0833,`8,33% de ${fr} días (desde el segundo año)`]);
+    D.push(['Aporte personal al IESS',sp*0.0945,'9,45% del sueldo del último mes']);
+  }else D.push(['Aporte personal al IESS',0,'ya te lo descontaron en el rol de tu último mes']);
+  // décimo tercero
+  const dic={y:s.m===12?s.y:s.y-1,m:12,d:1},i13=later(e,dic),t13=d360(i13,s);
+  if(i.d13mensual){if(!i.ultimoPagado)L.push(['Décimo tercero del último mes',S/12*dUlt/30,'lo cobras mes a mes; falta el último mes'])}
+  else L.push(['Décimo tercero proporcional',S*t13/360,`${t13} días desde ${i13===e?'tu fecha de entrada':'el 1 de diciembre'}`]);
+  // décimo cuarto
+  const sierra=i.region==='sierra',mi=sierra?8:3;
+  const p14={y:s.m>=mi?s.y:s.y-1,m:mi,d:1},i14=later(e,p14),t14=d360(i14,s);
+  if(i.d14mensual){if(!i.ultimoPagado)L.push(['Décimo cuarto del último mes',sbu/12*dUlt/30,'lo cobras mes a mes; falta el último mes'])}
+  else L.push(['Décimo cuarto proporcional',sbu*t14/360,`${t14} días desde ${i14===e?'tu fecha de entrada':'el 1 de '+(sierra?'agosto':'marzo')} (${sierra?'Sierra y Amazonía':'Costa y Galápagos'})`]);
+  // vacaciones
+  const rate=k=>15+Math.min(15,Math.max(0,k-5)),r=T-N*360;
+  const acum=r/360*rate(N+1),pend=Math.max(0,acum-(+i.vacTomadas||0))+(+i.vacPrevias||0);
+  if(pend>0)L.push(['Vacaciones no gozadas',pend*dia,`${num(pend)} días × ${money(dia)} por día`]);
+  // indemnizaciones
+  const m=i.motivo,bon=0.25*S*N;
+  if(m==='renuncia'||m==='acuerdo'||m==='despido'){
+    if(N>=1)L.push(['Bonificación por desahucio (art. 185)',bon,`25% del sueldo × ${N} año${N>1?'s':''} completo${N>1?'s':''}`]);
+    else avisos.push('La bonificación por desahucio se paga por cada año completo, y aún no cumples uno.');
+  }
+  if(m==='despido'){
+    if(T>90){const mes=years<=3?3:Math.min(25,Math.ceil(years));L.push(['Indemnización por despido intempestivo (art. 188)',S*mes,`${mes} sueldos (${years<=3?'hasta 3 años de trabajo':'un sueldo por año, la fracción cuenta como año'})`])}
+    else avisos.push('Si te despidieron dentro de los primeros 90 días y tu contrato tenía período de prueba, no corresponde indemnización.');
+    if(years>=20&&years<25)avisos.push('Con 20 a 25 años de trabajo también te corresponde la jubilación patronal proporcional, que esta calculadora no incluye.');
+  }
+  if(m==='vistobueno')avisos.push('Con visto bueno aprobado por el inspector del trabajo no hay indemnización ni bonificación por desahucio.');
+  const ing=L.reduce((a,x)=>a+x[1],0),ded=D.reduce((a,x)=>a+x[1],0);
+  return{T,years,N,sbu,L:L.map(x=>[x[0],r2(x[1]),x[2]]),D:D.map(x=>[x[0],r2(x[1]),x[2]]),ing:r2(ing),ded:r2(ded),total:r2(ing-ded),avisos};
+}
+
+const $=id=>document.getElementById(id);
+const fe=s=>s.split('-').reverse().join('/');
+const ids=['nombre','ciudad','edad','apPrevias','sueldo','entrada','salida','motivo','vacTomadas','vacPrevias','d13mensual','d14mensual','ultimoPagado'];
+const motivoTxt={despido:'Despido intempestivo',renuncia:'Renuncia con aviso (desahucio)',acuerdo:'Acuerdo entre las partes',vistobueno:'Visto bueno',prueba:'Fin del período de prueba'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function leer(){const o={};for(const k of ids){const el=$(k);o[k]=el.type==='checkbox'?el.checked:el.value}o.region=document.querySelector('input[name=region]:checked').value;return o}
+try{const g=JSON.parse(localStorage.getItem('liq-ec')||'null');if(g){for(const k of ids)if(k in g){const el=$(k);if(el.type==='checkbox')el.checked=!!g[k];else el.value=g[k]}const r=document.querySelector(`input[name=region][value="${g.region}"]`);if(r)r.checked=true}}catch(e){}
+let ult=null,datos=null;
+function render(){
+  for(const r of document.querySelectorAll('input[name=region]'))r.closest('label').classList.toggle('on',r.checked);
+  datos=leer();try{localStorage.setItem('liq-ec',JSON.stringify(datos))}catch(e){}
+  const okF=/^\d{4}-\d{2}-\d{2}$/;
+  ult=(okF.test(datos.entrada)&&okF.test(datos.salida))?calcular(datos):null;
+  if(!ult){$('iessline').textContent='';$('apbox').innerHTML='';$('total').textContent='$0,00';$('sumline').textContent='Revisa el sueldo y que la salida sea después de la entrada.';$('tabla').innerHTML='<p class="err">Faltan datos o las fechas no cuadran.</p>';$('avisos').innerHTML='';$('vacHint').textContent='';return}
+  $('total').textContent=money(ult.total);
+  const a=Math.floor(ult.T/360),m=Math.floor(ult.T%360/30),d=ult.T%30;
+  $('sumline').textContent=`${a} año${a!==1?'s':''}, ${m} mes${m!==1?'es':''} y ${d} día${d!==1?'s':''} trabajados · ${motivoTxt[datos.motivo]}`;
+  let h='<table><tbody>'+ult.L.map(x=>`<tr><td>${esc(x[0])}<small>${esc(x[2])}</small></td><td class="v">${money(x[1])}</td></tr>`).join('');
+  h+=ult.D.map(x=>`<tr class="neg"><td>${esc(x[0])}<small>${esc(x[2])}</small></td><td class="v">${x[1]>0?'−':''}${money(x[1])}</td></tr>`).join('');
+  h+=`<tr class="tot"><td>Total a recibir</td><td class="v">${money(ult.total)}</td></tr></tbody></table>`;
+  $('tabla').innerHTML=h;
+  const ie=ult.D[0][1];$('iessline').textContent=ie>0?`Ya restado: aporte personal al IESS de −${money(ie)} (9,45% del último sueldo)`:'Aporte personal al IESS: $0,00 aquí, porque ya te lo descontaron en tu último rol';
+  $('avisos').innerHTML=ult.avisos.map(t=>`<div class="av">${esc(t)}</div>`).join('');
+  const ap=aportes(datos);
+  if(ap){
+    const ed=ap.edad;let x=`<div class="big">${ap.tot} aportaciones</div><div class="hint" style="margin-top:2px">${ap.esta} en este trabajo${ap.prev?` + ${ap.prev} de trabajos anteriores`:''}. Estimado: cada mes trabajado cuenta como una.</div>`;
+    if(ed===null)x+='<div class="av">Escribe tu edad para saber si ya puedes jubilarte.</div>';
+    else if(ap.califica)x+=`<div class="ok">Con ${ed} años y ${ap.tot} aportaciones ya cumples para pedir la jubilación por vejez.</div>`;
+    x+='<div style="margin-top:8px">'+ap.rutas.map(r=>{const cumple=r.faltan===0&&r.okEdad;const req=r.ed===null?'A cualquier edad':`Desde los ${r.ed} años`;let est;if(cumple)est='<b class="si">Cumples</b>';else if(r.faltan>0)est=`<b class="no">Faltan ${r.faltan}</b>`;else est=`<b class="no">${ed===null?'Falta tu edad':'Desde los '+r.ed}</b>`;return`<div class="rut"><span>${req}, con ${r.ap} aportaciones</span>${est}</div>`}).join('')+'</div>';
+    x+=`<div class="av"><b>Seguro de desempleo y fondo de cesantía:</b> ${ap.cesantia?'con tus aportaciones podrías pedirlos':'necesitas al menos 24 aportaciones para pedirlos'} después de 60 días seguidos sin trabajo.${ap.cesantia?' El seguro de desempleo pide además que tus últimas 6 aportaciones sean seguidas; se solicita entre el día 61 y los 45 días siguientes, y se paga hasta 5 meses.':''}</div>`;
+    x+='<p class="hint">Cuánto te pagaría el IESS de pensión depende del promedio de tus 5 mejores años de sueldo y de los años que aportaste. El IESS te muestra una renta aproximada en su sistema en línea.</p>';
+    $('apbox').innerHTML=x;
+  }else $('apbox').innerHTML='';
+  let ganados=0;for(let k=1;k<=ult.N;k++)ganados+=15+Math.min(15,Math.max(0,k-5));
+  $('vacHint').textContent=ult.N>0?`Tus ${ult.N} año${ult.N>1?'s':''} completo${ult.N>1?'s':''} suman ${ganados} días de vacaciones; escribe arriba los que nunca tomaste. Los del año en curso se calculan solos.`:'Los días del año en curso se calculan solos.';
+  $('total').style.transform='scale(1.03)';setTimeout(()=>$('total').style.transform='',180);
+}
+$('ciudad').addEventListener('change',()=>{const r=$('ciudad').selectedOptions[0]?.dataset.r;if(r){const el=document.querySelector(`input[name=region][value="${r}"]`);if(el)el.checked=true}});
+$('form').addEventListener('input',render);$('form').addEventListener('change',render);$('form').addEventListener('submit',e=>e.preventDefault());
+function texto(){
+  if(!ult)return'';const L=[`Liquidación referencial${datos.nombre?' de '+datos.nombre:''}`,`Sueldo: ${money(+datos.sueldo)} · Entrada: ${fe(datos.entrada)} · Salida: ${fe(datos.salida)}`,`Motivo: ${motivoTxt[datos.motivo]}${datos.ciudad?' · Ciudad: '+datos.ciudad:''} · Región: ${datos.region==='sierra'?'Sierra y Amazonía':'Costa y Galápagos'}`,''];
+  for(const x of ult.L)L.push(`${x[0]}: ${money(x[1])}`);for(const x of ult.D)L.push(`${x[0]}: ${x[1]>0?'-':''}${money(x[1])}`);
+  const ap=aportes(datos);L.push(`TOTAL: ${money(ult.total)}`);if(ap)L.push('',`Aportaciones al IESS (estimado): ${ap.tot}${ap.edad!==null?(ap.califica?' · ya cumple para jubilarse':' · aún no cumple para jubilarse'):''}`);L.push('','Cálculo referencial; no reemplaza la liquidación oficial.');return L.join('\n')}
+function hacerPDF(){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});const W=595,M=48;let y=60;
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Liquidación laboral referencial',M,y);y+=20;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);const hoy=new Date();
+  doc.text(`Generado el ${hoy.toLocaleDateString('es-EC')} · Ecuador · Reglas 2026`,M,y);y+=26;doc.setTextColor(16);doc.setFontSize(11);
+  const filas=[['Nombre',datos.nombre||'—'],['Último sueldo',money(+datos.sueldo)],['Fecha de entrada',fe(datos.entrada)],['Fecha de salida',fe(datos.salida)],['Tiempo trabajado',$('sumline').textContent.split(' · ')[0]],['Motivo de salida',motivoTxt[datos.motivo]],['Ciudad',datos.ciudad||'—'],['Región',datos.region==='sierra'?'Sierra y Amazonía':'Costa y Galápagos']];
+  for(const[k,v]of filas){doc.setFont('helvetica','bold');doc.text(k,M,y);doc.setFont('helvetica','normal');doc.text(String(v),M+140,y);y+=17}
+  y+=12;doc.setDrawColor(200);doc.line(M,y,W-M,y);y+=20;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Desglose',M,y);y+=18;doc.setFontSize(11);
+  const fila=(t,sub,v)=>{doc.setFont('helvetica','normal');const tl=doc.splitTextToSize(t,330);doc.text(tl,M,y);doc.text(v,W-M,y,{align:'right'});y+=14*tl.length;doc.setFontSize(9);doc.setTextColor(110);const sl=doc.splitTextToSize(sub,360);doc.text(sl,M,y);y+=11*sl.length+8;doc.setFontSize(11);doc.setTextColor(16)};
+  for(const x of ult.L)fila(x[0],x[2],money(x[1]));for(const x of ult.D)fila(x[0],x[2],(x[1]>0?'-':'')+money(x[1]));
+  doc.setFillColor(255,216,74);doc.rect(M-8,y-4,W-2*M+16,34,'F');doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('Total a recibir',M,y+18);doc.text(money(ult.total),W-M,y+18,{align:'right'});y+=56;
+  const ap=aportes(datos);
+  if(ap){doc.setTextColor(16);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('Aportaciones al IESS (estimado)',M,y);y+=18;doc.setFontSize(11);doc.setFont('helvetica','normal');
+    const lin=[`${ap.tot} aportaciones: ${ap.esta} en este trabajo${ap.prev?' y '+ap.prev+' de trabajos anteriores':''}.`,ap.edad===null?'Edad no indicada.':(ap.califica?`Con ${ap.edad} años ya cumple los requisitos de jubilación por vejez.`:`Con ${ap.edad} años aún no cumple los requisitos de jubilación por vejez.`),...ap.rutas.map(r=>`${r.ed===null?'A cualquier edad':'Desde los '+r.ed+' años'}, con ${r.ap} aportaciones: ${r.faltan===0&&r.okEdad?'cumple':(r.faltan>0?'faltan '+r.faltan:'cumple al llegar a los '+r.ed+' años')}.`),ap.cesantia?'Con 24 o más aportaciones puede pedir seguro de desempleo y fondo de cesantía tras 60 días sin trabajo.':'Necesita 24 aportaciones para seguro de desempleo y fondo de cesantía.'];
+    for(const t of lin){const l=doc.splitTextToSize(t,W-2*M);if(y>780){doc.addPage();y=60}doc.text(l,M,y);y+=14*l.length}y+=12}
+  if(y>740){doc.addPage();y=60}
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);
+  const notas=[...ult.avisos,'El aporte al IESS del desglose es solo el 9,45% descontado del último sueldo, no lo acumulado en el IESS.','Cálculo referencial con el Código del Trabajo y el salario básico 2026 de $482 (Acuerdo MDT-2025-195). Meses de 30 días. No incluye horas extra, comisiones, utilidades, jubilación patronal ni recargos especiales. No reemplaza la liquidación oficial; compruébalo en el Ministerio del Trabajo.'];
+  for(const n of notas){const l=doc.splitTextToSize(n,W-2*M);doc.text(l,M,y);y+=11*l.length+6}
+  return doc.output('blob')}
+const msg=t=>{$('msg').textContent=t};
+let dl=null;try{window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+$('pdf').addEventListener('click',async()=>{
+  if(!ult){msg('Completa tus datos primero.');return}
+  if(!window.jspdf){msg('El generador de PDF no cargó. Usa Copiar resumen.');return}
+  const blob=hacerPDF(),name=`liquidacion-${datos.salida}.pdf`;msg('');
+  if(!dl&&window.claude&&window.claude.use){try{dl=await window.claude.use('downloads')}catch(e){}}
+  if(dl){dl.save({filename:name,data:blob}).then(()=>msg('PDF listo.')).catch(e=>msg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo descargar aquí. Usa Copiar resumen.'));return}
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Si no se descargó, usa Copiar resumen.')}catch(e){msg('No se pudo descargar aquí. Usa Copiar resumen.')}
+});
+$('copy').addEventListener('click',()=>{const t=texto();if(!t)return;navigator.clipboard.writeText(t).then(()=>msg('Resumen copiado.')).catch(()=>msg('No se pudo copiar en esta vista.'))});
+render();
+}
+</script></body></html>
